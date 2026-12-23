@@ -19,6 +19,15 @@
  * marker, and no line beyond its own. A valid call after it must reach
  * copy_config or the crontab (the target).
  *
+ * Three values check the crontab line of a valid time window. With
+ * "keep_flag" the call gives X_IOWRT_EU_KeepConfig "true": the activate
+ * handler reads the flag with atoi() of jshn, so the line must hold 1.
+ * With "quote_message" the UserMessage "it's" must come out as one
+ * quoted sh word. With "long_message" a UserMessage of 600 bytes does
+ * not fit into the 512 bytes of the line: sysmngr must refuse it and
+ * keep the schedule of the valid call before it. The line of the valid
+ * call is the target.
+ *
  * Copyright (C) 2026 Interpretica Unipessoal Lda
  */
 #define TE_TEST_NAME "sysmngr/activate_args"
@@ -38,6 +47,17 @@
 #define SCOPE_BAD   "UserOnly'; touch " MARKER "; echo '"
 /* The message that ends the quoting of the crontab line and adds one */
 #define MSG_BAD     "m'\\n* * * * * touch " MARKER " #"
+
+/* A time window of Activate() */
+#define WINDOW      "\"TimeWindow.1.Start\":\"120\"," \
+                    "\"TimeWindow.1.End\":\"600\"," \
+                    "\"TimeWindow.1.Mode\":\"AnyTime\","
+/* The end of the crontab line: MaxRetries, KeepConfig, KeepOpConf,
+ * ConfigScope and UserMessage */
+#define TAIL_KEEP   " '' '1' '' '' 'm'"
+#define MSG_QUOTE   "it's"
+#define TAIL_QUOTE  " 'it'\\''s'"
+#define LONG_LEN    600
 
 /*
  * Stand-in of the fwbank script of an IOPSYS board with two flash banks
@@ -74,6 +94,29 @@ crontab_lines(icw_ts_ctx *ctx)
     return n;
 }
 
+/* The crontab of root, or an empty string when there is none; free it */
+static char *
+crontab_read(icw_ts_ctx *ctx)
+{
+    char *data = NULL;
+
+    if (icw_ts_dut_read(ctx, CRONTAB, &data) != 0 || data == NULL)
+        return strdup("");
+    return data;
+}
+
+/* Whether the last line of @p data ends with @p tail */
+static bool
+last_line_ends(const char *data, const char *tail)
+{
+    size_t len = strlen(data);
+    size_t tl = strlen(tail);
+
+    if (len > 0 && data[len - 1] == '\n')
+        len--;
+    return len >= tl && strncmp(data + len - tl, tail, tl) == 0;
+}
+
 static te_errno
 activate(icw_ts_ctx *ctx, const char *input)
 {
@@ -94,6 +137,9 @@ main(int argc, char **argv)
     const char  *san;
     const char  *arg;
     bool         cron;
+    bool         line;
+    char        *tab0 = NULL;
+    char        *tab1 = NULL;
     icw_ts_ctx   ctx = { .factory = NULL };
     te_string    in = TE_STRING_INIT;
     te_errno     call_rc;
@@ -111,7 +157,10 @@ main(int argc, char **argv)
     TEST_GET_STRING_PARAM(san);
     TEST_GET_STRING_PARAM(arg);
     cron = strcmp(arg, "user_message") == 0;
-    if (!cron && strcmp(arg, "config_scope") != 0 &&
+    line = strcmp(arg, "keep_flag") == 0 ||
+           strcmp(arg, "quote_message") == 0 ||
+           strcmp(arg, "long_message") == 0;
+    if (!cron && !line && strcmp(arg, "config_scope") != 0 &&
         strcmp(arg, "none") != 0)
         TEST_FAIL("unknown arg '%s'", arg);
 
@@ -126,6 +175,59 @@ main(int argc, char **argv)
     CHECK_RC(icw_ts_ubus(&ctx, "fwbank", "dump", "{\"refresh\":true}",
                          WAIT_S));
     lines0 = crontab_lines(&ctx);
+
+    if (line)
+    {
+        bool long_msg = strcmp(arg, "long_message") == 0;
+
+        TEST_STEP("Call Activate() with a valid time window");
+        te_string_append(&in, WINDOW);
+        if (strcmp(arg, "keep_flag") == 0)
+            te_string_append(&in, "\"TimeWindow.1.UserMessage\":\"m\","
+                             "\"X_IOWRT_EU_KeepConfig\":\"true\"");
+        else
+            te_string_append(&in, "\"TimeWindow.1.UserMessage\":\"%s\"",
+                             long_msg ? "m" : MSG_QUOTE);
+        call_rc = activate(&ctx, te_string_value(&in));
+        if (TE_RC_GET_ERROR(call_rc) == TE_ETIMEDOUT)
+            TEST_VERDICT("bbfdm does not answer Activate() within %u s",
+                         WAIT_S);
+        tab0 = crontab_read(&ctx);
+        lines1 = crontab_lines(&ctx);
+
+        if (long_msg)
+        {
+            TEST_STEP("Call Activate() with a UserMessage of %u bytes",
+                      LONG_LEN);
+            te_string_reset(&in);
+            te_string_append(&in, WINDOW "\"TimeWindow.1.UserMessage\":\"");
+            for (unsigned int i = 0; i < LONG_LEN; i++)
+                te_string_append(&in, "x");
+            te_string_append(&in, "\"");
+            (void)activate(&ctx, te_string_value(&in));
+            tab1 = crontab_read(&ctx);
+        }
+
+        TEST_ARTIFACT("Activate(%s): call %r; crontab lines %u -> %u; "
+                      "crontab:\n%s%s%s", arg, call_rc, lines0, lines1,
+                      tab0, tab1 != NULL ? "crontab after the long "
+                      "message:\n" : "", tab1 != NULL ? tab1 : "");
+
+        if (lines1 <= lines0)
+            TEST_VERDICT("trace.target-not-reached");
+        if (strcmp(arg, "keep_flag") == 0 &&
+            !last_line_ends(tab0, TAIL_KEEP))
+            TEST_VERDICT("Activate() gives the activate handler a "
+                         "KeepConfig that atoi() reads as 0");
+        if (strcmp(arg, "quote_message") == 0 &&
+            !last_line_ends(tab0, TAIL_QUOTE))
+            TEST_VERDICT("Activate() breaks the quoting of a UserMessage "
+                         "with a quote");
+        if (long_msg && strcmp(tab0, tab1) != 0)
+            TEST_VERDICT("Activate() writes a crontab line that a long "
+                         "UserMessage cuts");
+        TEST_SUCCESS;
+    }
 
     TEST_STEP("Call Activate() with the argument under test");
     if (cron)
@@ -185,6 +287,8 @@ main(int argc, char **argv)
     TEST_SUCCESS;
 
 cleanup:
+    free(tab0);
+    free(tab1);
     te_string_free(&in);
     icw_ts_ctx_fini(&ctx);
     TEST_END;

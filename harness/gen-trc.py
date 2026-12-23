@@ -46,6 +46,15 @@ def expect(group, test, a):
     if test == 'activate_args' and a['arg'] == 'user_message':
         return ['Activate() writes a line of the caller into the crontab '
                 'of root']
+    if test == 'activate_args' and a['arg'] == 'keep_flag':
+        return ['Activate() gives the activate handler a KeepConfig that '
+                'atoi() reads as 0']
+    if test == 'activate_args' and a['arg'] == 'quote_message':
+        return ['Activate() breaks the quoting of a UserMessage with a '
+                'quote']
+    if test == 'activate_args' and a['arg'] == 'long_message':
+        return ['Activate() writes a crontab line that a long UserMessage '
+                'cuts']
     if test == 'download_stall' and a['server'] == 'tarpit':
         return ['a download from a file server that sends no data holds '
                 'icwmpd past 90 s']

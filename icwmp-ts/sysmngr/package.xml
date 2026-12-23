@@ -9,7 +9,7 @@
     <session track_conf="silent">
         <run name="activate_args">
             <script name="activate_args">
-                <objective>Call Activate() with a ConfigScope or a UserMessage that ends the shell quoting; sysmngr must run no command and add no crontab line of the caller (I-7). Valid arguments are the control. @par Requirements: REQ-SYS-1 @md</objective>
+                <objective>Call Activate() with a ConfigScope or a UserMessage that ends the shell quoting; sysmngr must run no command and add no crontab line of the caller (I-7). Valid arguments are the control. keep_flag, quote_message and long_message check the crontab line of a valid time window: KeepConfig "true" as 1, a quote in the message as one sh word, a message too long for the line refused with the earlier schedule kept. @par Requirements: REQ-SYS-1 @md</objective>
             </script>
             <arg name="build">
                 <value>vuln</value>
@@ -22,6 +22,9 @@
                 <value>none</value>
                 <value>config_scope</value>
                 <value>user_message</value>
+                <value>keep_flag</value>
+                <value>quote_message</value>
+                <value>long_message</value>
             </arg>
         </run>
     </session>

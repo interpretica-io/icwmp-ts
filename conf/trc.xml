@@ -186,14 +186,20 @@
         <iter result="PASSED">
           <notes />
           <test name="activate_args" type="script">
-            <objective>Call Activate() with a ConfigScope or a UserMessage that ends the shell quoting; sysmngr must run no command and add no crontab line of the caller (I-7). Valid arguments are the control</objective>
+            <objective>Call Activate() with a ConfigScope or a UserMessage that ends the shell quoting; sysmngr must run no command and add no crontab line of the caller (I-7). Valid arguments are the control. keep_flag, quote_message and long_message check the crontab line of a valid time window: KeepConfig "true" as 1, a quote in the message as one sh word, a message too long for the line refused with the earlier schedule kept</objective>
             <notes />
             <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="arg">none</arg><notes /></iter>
             <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="arg">config_scope</arg><notes /><results><result value="FAILED"><verdict>Activate() runs a shell command from X_IOWRT_EU_ConfigScope as uid 0</verdict></result></results></iter>
             <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="arg">user_message</arg><notes /><results><result value="FAILED"><verdict>Activate() writes a line of the caller into the crontab of root</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="arg">keep_flag</arg><notes /><results><result value="FAILED"><verdict>Activate() gives the activate handler a KeepConfig that atoi() reads as 0</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="arg">quote_message</arg><notes /><results><result value="FAILED"><verdict>Activate() breaks the quoting of a UserMessage with a quote</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="arg">long_message</arg><notes /><results><result value="FAILED"><verdict>Activate() writes a crontab line that a long UserMessage cuts</verdict></result></results></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="arg">none</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="arg">config_scope</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="arg">user_message</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="arg">keep_flag</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="arg">quote_message</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="arg">long_message</arg><notes /></iter>
           </test>
         </iter>
       </test>
