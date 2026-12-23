@@ -8,13 +8,17 @@
 #
 # Usage: build-lab.sh <src>
 #
-#   <src>  the output of harness/make-src.sh: up/ and fixed/
+#   <src>  the output of harness/make-src.sh: up/, fixed/, sysmngr-up/
+#          and sysmngr-fixed/
 #
 # Base: ICW_TS_BASE (default aob-icwmp-dut:22.04): Ubuntu 22.04 with the
 # IOPSYS libraries of the map-controller builder stage, libmxml, libcurl,
-# OpenSSL, and bbfdm (bbfdmd, dm-service, the core micro-service), rpcd
-# and sysmngr built from their devel branches, as the bbf/icwmp CI pulls
-# them (decision D-12). Each image gets icwmpd built with the defines of
+# OpenSSL, and bbfdm (bbfdmd, dm-service, the core micro-service) and rpcd
+# built from their devel branches, as the bbf/icwmp CI pulls them
+# (decision D-12). Each image gets sysmngr built from the tree of its
+# build with the options of the IOPSYS feed that the data model of the
+# firmware images needs (FIRMWARE_IMAGE, VENDOR_EXTENSIONS,
+# FWBANK_UBUS_SUPPORT and the status modules), icwmpd built with the defines of
 # the CI (OPCONF, VENDOR_EXTN, SMM), the bbf plugin of the tree as the
 # icwmp micro-service, the test files of the tree (test/files: the UCI
 # file of cwmp, the rpcd stand-ins of network.interface), and these
@@ -46,8 +50,13 @@ CI="-DICWMP_ENABLE_OPCONF_SUPPORT -DICWMP_ENABLE_VENDOR_EXTN \
 SAN="-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fsanitize=address,undefined \
 -fno-omit-frame-pointer"
 
-build_image() {    # <tree> <asan|plain> <tag>
-    local tree=$1 san=$2 tag=$3 cflags="-g -O1" ldflags="" name
+SYSMNGR_OPTS="SYSMNGR_VENDOR_CONFIG_FILE=y SYSMNGR_MEMORY_STATUS=y \
+SYSMNGR_PROCESS_STATUS=y SYSMNGR_SUPPORTED_DATA_MODEL=y \
+SYSMNGR_FIRMWARE_IMAGE=y SYSMNGR_REBOOTS=y SYSMNGR_NETWORK_PROPERTIES=y \
+SYSMNGR_VENDOR_EXTENSIONS=y SYSMNGR_FWBANK_UBUS_SUPPORT=y"
+
+build_image() {    # <tree> <sysmngr tree> <asan|plain> <tag>
+    local tree=$1 sys=$2 san=$3 tag=$4 cflags="-g -O1" ldflags="" name
     if [ "$san" = asan ]; then
         cflags="$cflags $SAN"
         ldflags="-fsanitize=address,undefined"
@@ -55,8 +64,14 @@ build_image() {    # <tree> <asan|plain> <tag>
     name="icwmp-ts-build-$tag"
     docker rm -f "$name" >/dev/null 2>&1 || true
     docker run --name "$name" --log-driver none --cpus 2 \
-        -v "$tree:/src/icwmp:ro" "$BASE" bash -ec "
-        rm -rf /tmp/s /tmp/b /tmp/p
+        -v "$tree:/src/icwmp:ro" -v "$sys:/src/sysmngr:ro" "$BASE" bash -ec "
+        rm -rf /tmp/s /tmp/b /tmp/p /tmp/m
+        cp -r /src/sysmngr /tmp/m
+        make -C /tmp/m/src \
+            CFLAGS+='-DBBF_VENDOR_PREFIX=\\\"X_IOWRT_EU_\\\"' \
+            $SYSMNGR_OPTS >/dev/null
+        install -m 755 /tmp/m/src/sysmngr /usr/sbin/sysmngr
+        mkdir -p /etc/sysmngr /etc/crontabs
         cp -r /src/icwmp /tmp/s
         # CMakeLists adds -Werror and defines BBF_VENDOR_PREFIX without
         # quotes: a warning of the sanitizer build must not stop it, and
@@ -82,7 +97,7 @@ build_image() {    # <tree> <asan|plain> <tag>
         uci set cwmp.acs.url='http://$ACS:7547/'
         uci set cwmp.cpe.log_to_console=enable
         uci commit cwmp
-        rm -rf /tmp/s /tmp/b /tmp/p /tmp/vp.h"
+        rm -rf /tmp/s /tmp/b /tmp/p /tmp/m /tmp/vp.h"
     docker commit -c 'CMD ["sleep", "infinity"]' "$name" "$IMAGE:$tag" \
         >/dev/null
     docker rm "$name" >/dev/null
@@ -91,11 +106,11 @@ build_image() {    # <tree> <asan|plain> <tag>
 
 # ICW_TS_ONLY=vuln or fixed rebuilds the images of one build only
 if [ "${ICW_TS_ONLY:-vuln}" = vuln ]; then
-    build_image "$SRC/up" plain vuln-plain
-    build_image "$SRC/up" asan  vuln-asan
+    build_image "$SRC/up" "$SRC/sysmngr-up" plain vuln-plain
+    build_image "$SRC/up" "$SRC/sysmngr-up" asan  vuln-asan
 fi
 if [ "${ICW_TS_ONLY:-fixed}" = fixed ]; then
-    build_image "$SRC/fixed" plain fixed-plain
-    build_image "$SRC/fixed" asan  fixed-asan
+    build_image "$SRC/fixed" "$SRC/sysmngr-fixed" plain fixed-plain
+    build_image "$SRC/fixed" "$SRC/sysmngr-fixed" asan  fixed-asan
 fi
 docker images "$IMAGE"

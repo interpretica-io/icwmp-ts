@@ -141,6 +141,9 @@ typedef struct icw_ts_ctx {
     char                san[8];         /**< "asan" or "plain" */
     char                image[160];     /**< the image of the build */
     tapi_container     *dut;
+    int                 dut_root_pid;   /**< sysmngr of the DUT, whose
+                                             /proc root the file helpers
+                                             use (D-19) */
     icw_ts_proc         p[ICW_TS_P_NUM];
     icw_ts_proc         c;              /**< icwmpd */
     bool                acs_busy;       /**< an icw_acs call is running */
@@ -388,6 +391,39 @@ extern te_errno icw_ts_ubus(icw_ts_ctx *ctx, const char *obj,
  */
 extern te_errno icw_ts_mem_kb(icw_ts_ctx *ctx, const char *name,
                               unsigned int *rss_kb, unsigned int *hwm_kb);
+
+/** Name of the sysmngr process in the process table. */
+#define ICW_TS_SYSMNGR_COMM "sysmngr"
+
+/**
+ * PID of the one process named @p name on the IUT agent.
+ *
+ * @return 0, TE_ENOENT when no such process runs, TE_EEXIST when more
+ *         than one runs, or the error of the RPC.
+ */
+extern te_errno icw_ts_pid(icw_ts_ctx *ctx, const char *name, int *pid);
+
+/**
+ * Write @p data to the file @p path of the DUT container, as root of the
+ * IUT agent, through /proc/<pid of sysmngr>/root (decision D-19). With
+ * @p exec the file gets mode 0755, else 0644.
+ */
+extern te_errno icw_ts_dut_write(icw_ts_ctx *ctx, const char *path,
+                                 const char *data, bool exec);
+
+/** Read the file @p path of the DUT container; free @p data. */
+extern te_errno icw_ts_dut_read(icw_ts_ctx *ctx, const char *path,
+                                char **data);
+
+/**
+ * Whether the file @p path of the DUT container exists, and its owner.
+ * A missing file is not an error.
+ */
+extern te_errno icw_ts_dut_stat(icw_ts_ctx *ctx, const char *path,
+                                bool *exists, unsigned int *uid);
+
+/** Remove the file @p path of the DUT container. */
+extern te_errno icw_ts_dut_unlink(icw_ts_ctx *ctx, const char *path);
 
 /** Name of the icwmpd process in the process table. */
 #define ICW_TS_COMM         "icwmpd"

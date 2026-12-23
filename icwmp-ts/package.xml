@@ -15,6 +15,7 @@
           - @ref icw-cr - the Connection Request port from the WAN
           - @ref icw-soap - SOAP envelopes of the ACS
           - @ref icw-transfer - downloads from the file server of the ACS
+          - @ref icw-sysmngr - the firmware images of the data model in sysmngr
     -->
     <author mailto="maxim.menshikov@interpretica.io" />
     <session track_conf="silent">
@@ -42,6 +43,9 @@
         </run>
         <run>
             <package name="transfer" />
+        </run>
+        <run>
+            <package name="sysmngr" />
         </run>
     </session>
 </package>

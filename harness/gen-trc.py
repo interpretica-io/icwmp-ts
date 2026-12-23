@@ -10,7 +10,7 @@ from xml.sax.saxutils import escape
 
 TOP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SUITE = os.path.join(TOP, 'icwmp-ts')
-GROUPS = ['host-baseline', 'deployment', 'cr', 'soap', 'transfer']
+GROUPS = ['host-baseline', 'deployment', 'cr', 'soap', 'transfer', 'sysmngr']
 
 C = 'icwmpd ended: '
 
@@ -40,6 +40,12 @@ def expect(group, test, a):
         return ['one SetParameterValues grows icwmpd past 256 MB']
     if test == 'cdu_ops' and a['n_ops'] != '1':
         return ['DUStateChangeComplete holds more results than operations']
+    if test == 'activate_args' and a['arg'] == 'config_scope':
+        return ['Activate() runs a shell command from '
+                'X_IOWRT_EU_ConfigScope as uid 0']
+    if test == 'activate_args' and a['arg'] == 'user_message':
+        return ['Activate() writes a line of the caller into the crontab '
+                'of root']
     if test == 'download_stall' and a['server'] == 'tarpit':
         return ['a download from a file server that sends no data holds '
                 'icwmpd past 90 s']
@@ -54,7 +60,8 @@ class Alt:
 
 
 # Findings of the host baseline on the lab host (the IUT agent), from the
-# run of 2026-12-21: files of the lab distribution, not of the DUT.
+# run of 2026-12-21, the same in the full run of 2026-12-23: files of the
+# lab distribution, not of the DUT.
 HOST = {
     'account_integrity': ['fs.owner: /usr/bin'],
     'fs_perm': ['fs.owner: /usr/bin; fs.setgid: /usr/sbin; '

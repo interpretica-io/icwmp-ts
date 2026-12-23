@@ -7,7 +7,7 @@ gateway: ubusd, rpcd, the bbfdm data model with its core and icwmp
 micro-services, and sysmngr. The DUT runs in a container on its own
 network. The ACS acts from one peer of that network, and a WAN host with
 no credentials from another. Every test runs on the upstream build and on
-a build with the fix branches of the icwmp fork.
+a build with the fix branches of the icwmp and sysmngr forks.
 
 ## Groups
 
@@ -18,6 +18,7 @@ a build with the fix branches of the icwmp fork.
 | cr | the Connection Request port: Digest credentials, a burst and a trickle of connections without credentials (I-2), idle connections (I-3) |
 | soap | envelopes of the ACS: the namespace prefix of the Envelope (I-1), nested lists of SetParameterValues (I-6) and ChangeDUState (I-4), malformed envelopes |
 | transfer | a Download from a file server that sends no data (I-5) |
+| sysmngr | the arguments of FirmwareImage Activate() that sysmngr puts into a shell command and into the crontab of root (I-7) |
 
 Each test checks that the input reached the code under test (a log line
 of icwmpd or a count of the peer, else `trace.target-not-reached`), that
@@ -43,15 +44,20 @@ argv array: the Docker network and the peers (D-5) and the ubus CLI
 - `icw_tarpit`: a file server that accepts and never answers;
 - `icw_proc_owners`: the UIDs and the memory of every process.
 
+The sysmngr group reads and writes files of the DUT through
+`/proc/<pid>/root` with `rpc_open`, `rpc_write` and `rpc_fstat` on the
+IUT agent, and gives sysmngr a stand-in fwbank with two banks (D-19).
+
 ## Images
 
-    harness/make-src.sh <icwmp-clone> <src>
+    harness/make-src.sh <icwmp-clone> <sysmngr-clone> <src>
     harness/build-lab.sh <src>
 
-make-src.sh exports upstream `devel` 17506f0 and merges the four fix
-branches into a second tree. build-lab.sh builds icwmpd and the bbf plugin
-of each tree on `ICW_TS_BASE` (default `aob-icwmp-dut:22.04`: bbfdm,
-rpcd and sysmngr of their public devel branches, D-12) into
+make-src.sh exports upstream icwmp `devel` 17506f0 and sysmngr `devel`
+2a8fdf0, and merges the fix branches into a second tree of each.
+build-lab.sh builds sysmngr, icwmpd and the bbf plugin of each build on
+`ICW_TS_BASE` (default `aob-icwmp-dut:22.04`: bbfdm and rpcd of their
+public devel branches, D-12) into
 `aob-icwmp-ts:{vuln,fixed}-{asan,plain}`. `ICW_TS_ONLY=vuln` or `fixed`
 builds the images of one build only.
 

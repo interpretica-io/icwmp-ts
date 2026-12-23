@@ -124,7 +124,10 @@ the four images aob-icwmp-ts:{vuln,fixed}-{asan,plain}.
 
 Base image aob-icwmp-dut:22.04: bbfdm 911f2a3b with the core
 micro-service, rpcd 8689ed8 (no file, iwinfo, rpcsys, ucode plugins) and
-sysmngr 036d676, built from their public devel branches. The services of
+sysmngr 036d676, built from their public devel branches; build-lab.sh
+replaces sysmngr in each image with a build of the tree of its build
+(system/sysmngr 2a8fdf0, or 2a8fdf0 with SYSMNGR_FIX), with the options
+of the IOPSYS feed. The services of
 ethmngr, netmngr and wifimngr are removed, because bbfdmd waits for each
 service it lists. rpcd answers network.interface.wan from the test files
 of icwmp (l3_device eth0). Consequence: Reboot, FactoryReset and the
@@ -149,9 +152,12 @@ out of the verdict, so TRC can match it.
 Need: wait for the bbfdm and network.interface.wan objects before
 icwmpd starts. Checked: no TAPI or tsf-* module speaks ubus; a native
 RPC would need libubus inside the DUT container, where no agent runs.
-Command: `ubus -t <s> wait_for <object>` through
-tapi_container_job_exec with an argv array (icw_ts_ubus). Parse: none;
-the exit status counts, 7 is a timeout.
+The sysmngr group also calls `fwbank dump` and `bbfdm operate` the same
+way, because the ubus API of bbfdm is the interface under test there.
+Command: `ubus -t <s> wait_for <object>` or `ubus -t <s> call <object>
+<method> <json>` through tapi_container_job_exec with an argv array
+(icw_ts_ubus). Parse: none; the exit status counts, 7 is a timeout. The
+sysmngr test judges by files in the DUT, not by the answer.
 
 ## D-17 "Still serves" means a session for a Connection Request
 
@@ -165,3 +171,21 @@ TR-069 sets no limit on the time to answer a Connection Request, the
 memory of one request or the length of a stalled transfer. The suite
 uses 20 s, 256 MB and 90 s (OQ-2..OQ-4). Each bound sits well above what
 the fixed build needs and below what the upstream build does.
+
+## D-19 A stand-in fwbank, and files of the DUT through /proc
+
+Context: sysmngr reads the firmware banks from /etc/sysmngr/fwbank, a
+script of the IOPSYS board support that talks to the flash. The
+container has no flash, so Device.DeviceInfo.FirmwareImage has no
+instance and Activate() is out of reach. Options: leave Activate() out;
+a stand-in script; a board image under emulation (not public). Choice:
+sysmngr/activate_args writes a stand-in that reports two banks, answers
+set_bootbank and keeps the input of copy_config in a file; it is
+platform equipment, not test logic, and it runs only what sysmngr asks.
+The injected command runs in sysmngr's own `sh -c`, before the
+stand-in. The test reads and writes files of the DUT as root of the IUT
+agent through /proc/<pid of sysmngr>/root (the container shares the
+process table of the host), with rpc_open, rpc_write, rpc_fstat, rpc_unlink and
+tapi_file_read_ta; no program runs for it. Consequence: the effect of a
+bank switch stays out of reach (D-12). Verified by: the control
+iteration (arg none) reaches copy_config on both builds.

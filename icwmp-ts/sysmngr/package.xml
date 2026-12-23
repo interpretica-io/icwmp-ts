@@ -1,0 +1,28 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>sysmngr: the firmware images of the data model</description>
+    <!-- @page icw-sysmngr sysmngr: the firmware images of the data model
+          @objective A caller of Device.DeviceInfo.FirmwareImage.{i}.Activate() gives the arguments that sysmngr puts into a shell command and into the crontab of root: sysmngr must refuse values that end the quoting.
+          @par Requirements: REQ-SYS-1
+    -->
+    <author mailto="maxim.menshikov@interpretica.io" />
+    <session track_conf="silent">
+        <run name="activate_args">
+            <script name="activate_args">
+                <objective>Call Activate() with a ConfigScope or a UserMessage that ends the shell quoting; sysmngr must run no command and add no crontab line of the caller (I-7). Valid arguments are the control. @par Requirements: REQ-SYS-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="san">
+                <value>plain</value>
+            </arg>
+            <arg name="arg">
+                <value>none</value>
+                <value>config_scope</value>
+                <value>user_message</value>
+            </arg>
+        </run>
+    </session>
+</package>

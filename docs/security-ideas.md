@@ -11,4 +11,5 @@
 | SI-7 | ScheduleDownload windows with past and huge times | domain pitfalls | not in this iteration |
 | SI-8 | Nested arrays of SPV and CDU | T-5, T-6, I-4, I-6 | soap/spv_lists, soap/cdu_ops |
 | SI-9 | Malformed envelopes: truncated, no Body, unknown RPC, binary, deep, empty RPC | T-4 | soap/malformed |
+| SI-11 | Shell and crontab quoting of the operate arguments in sysmngr | T-9, sibling of sysmngr cb59ef9 | sysmngr/activate_args |
 | SI-10 | Digest nonce replay | T-1 | rejected: a replay only triggers a session to the configured ACS |

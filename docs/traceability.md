@@ -17,6 +17,7 @@
 | REQ-SOAP-3 | soap/cdu_ops |
 | REQ-SOAP-4 | soap/malformed |
 | REQ-XFER-1 | transfer/download_stall |
+| REQ-SYS-1 | sysmngr/activate_args |
 | REQ-AV-1 | deployment/smoke, cr/*, soap/*, transfer/* |
 
 | Test | Requirements | Findings |
@@ -29,5 +30,6 @@
 | soap/cdu_ops | REQ-SOAP-3, REQ-AV-1 | I-4 |
 | soap/malformed | REQ-SOAP-4, REQ-AV-1 | |
 | transfer/download_stall | REQ-XFER-1, REQ-AV-1 | I-5 |
+| sysmngr/activate_args | REQ-SYS-1 | I-7 |
 
 Requirements with no test: none. Excluded rows: docs/requirements.md.

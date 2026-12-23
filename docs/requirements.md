@@ -24,6 +24,7 @@ F feasible here. "ok" means the row meets all five.
 | REQ-SOAP-3 | I-4, TR-069 A.4.1.10 | DUStateChangeComplete holds one result per operation of the ChangeDUState | functional | k*k software operations | ok | soap/cdu_ops |
 | REQ-SOAP-4 | TR-069 A.5, derived | A malformed envelope gets a SOAP fault or ends the session, with no memory error, and the CPE serves the next session | robustness | crash of the management daemon | ok | soap/malformed |
 | REQ-XFER-1 | I-5, EN 303 645 5.9 | A download from a server that sends no data ends with an error within 90 seconds, and the CPE serves the ACS after it | availability | management held by a file server | assumption: 90 s is the suite's bound (OQ-4) | transfer/download_stall |
+| REQ-SYS-1 | I-7, CWE-78, EN 303 645 5.6 | sysmngr refuses Activate() arguments that end the shell quoting or add a crontab line: no command of the caller runs, and the crontab gets only the line of the call | security | root shell for a caller that may only switch the firmware bank | ok | sysmngr/activate_args |
 | REQ-AV-1 | derived | After each test the CPE opens a session for a Connection Request of the ACS | availability | silent loss of management | ok | every test of cr, soap, transfer, deployment/smoke (icw_ts_judge) |
 
 ## Excluded
@@ -31,5 +32,5 @@ F feasible here. "ok" means the row meets all five.
 | Text | Reason |
 |---|---|
 | TLS of the ACS URL and the certificate checks of libcurl | the test config uses HTTP; a TLS ACS needs a PKI stand-in, open question OQ-1 |
-| Reboot, FactoryReset, firmware apply | the stand is a container with no fwbank; the effects are out of reach (D-12) |
+| Reboot, FactoryReset, firmware apply | the stand is a container with no flash: a stand-in fwbank answers sysmngr (D-19), and the effects of a bank switch stay out of reach (D-12) |
 | Upload, ScheduleDownload, ScheduleInform | not in this iteration; security ideas SI-6, SI-7 |

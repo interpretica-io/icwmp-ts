@@ -7,6 +7,7 @@
 #define TE_LGR_USER "ICW TS"
 
 #include "te_config.h"
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -20,6 +21,8 @@
 #include "rcf_api.h"
 #include "tapi_test_log.h"
 #include "tapi_job_factory_rpc.h"
+#include "tapi_rpc_unistd.h"
+#include "tapi_file.h"
 #include "icw_ts.h"
 
 /* Nothing is pulled: the images are built in the lab
@@ -232,6 +235,7 @@ icw_ts_ctx_fini(icw_ts_ctx *ctx)
     {
         (void)tapi_container_remove(ctx->dut, CMD_TIMEOUT_MS);
         ctx->dut = NULL;
+        ctx->dut_root_pid = 0;
     }
     if (ctx->factory != NULL)
     {
@@ -997,4 +1001,146 @@ icw_ts_issues_by_dir(const tapi_kernel_issues *src, tapi_kernel_issues *dst)
                         (int)(slash - is->subject), is->subject);
         tapi_kernel_issues_add(dst, is->check, dir, "%s", is->subject);
     }
+}
+
+te_errno
+icw_ts_pid(icw_ts_ctx *ctx, const char *name, int *pid)
+{
+    icw_ts_proc_owner *procs = NULL;
+    size_t             n = 0;
+    size_t             i;
+    unsigned int       found = 0;
+    bool               no_proc = false;
+    te_errno           rc;
+
+    *pid = 0;
+    rc = rpc_icw_proc_owners(ctx->iut, &no_proc, &procs, &n);
+    if (rc == 0 && no_proc)
+        rc = TE_RC(TE_TAPI, TE_ENOENT);
+    for (i = 0; rc == 0 && i < n; i++)
+    {
+        if (strcmp(procs[i].name, name) != 0)
+            continue;
+        found++;
+        *pid = procs[i].pid;
+    }
+    free(procs);
+    if (rc == 0 && found == 0)
+        rc = TE_RC(TE_TAPI, TE_ENOENT);
+    if (rc == 0 && found > 1)
+        rc = TE_RC(TE_TAPI, TE_EEXIST);
+    return rc;
+}
+
+/*
+ * The path of @p path of the DUT on the IUT agent: the root of the DUT
+ * container through the /proc entry of its sysmngr (decision D-19). The
+ * first call takes the PID while sysmngr runs alone: its tasks fork
+ * children of the same name later.
+ */
+static te_errno
+dut_path(icw_ts_ctx *ctx, const char *path, char *buf, size_t len)
+{
+    te_errno rc;
+
+    if (ctx->dut_root_pid == 0)
+    {
+        rc = icw_ts_pid(ctx, ICW_TS_SYSMNGR_COMM, &ctx->dut_root_pid);
+        if (rc != 0)
+            return rc;
+    }
+    return te_snprintf(buf, len, "/proc/%d/root%s", ctx->dut_root_pid,
+                       path);
+}
+
+te_errno
+icw_ts_dut_write(icw_ts_ctx *ctx, const char *path, const char *data,
+                 bool exec)
+{
+    char     full[PATH_MAX];
+    int      fd;
+    int      rc_w;
+    te_errno rc;
+
+    rc = dut_path(ctx, path, full, sizeof(full));
+    if (rc != 0)
+        return rc;
+    RPC_AWAIT_ERROR(ctx->iut);
+    fd = rpc_open(ctx->iut, full, RPC_O_WRONLY | RPC_O_CREAT | RPC_O_TRUNC,
+                  exec ? (RPC_S_IRWXU | RPC_S_IRGRP | RPC_S_IXGRP |
+                          RPC_S_IROTH | RPC_S_IXOTH)
+                       : (RPC_S_IRUSR | RPC_S_IWUSR | RPC_S_IRGRP |
+                          RPC_S_IROTH));
+    if (fd < 0)
+        return RPC_ERRNO(ctx->iut);
+    RPC_AWAIT_ERROR(ctx->iut);
+    rc_w = rpc_write(ctx->iut, fd, data, strlen(data));
+    rpc_close(ctx->iut, fd);
+    if (rc_w != (int)strlen(data))
+        return TE_RC(TE_TAPI, TE_EIO);
+    return 0;
+}
+
+te_errno
+icw_ts_dut_read(icw_ts_ctx *ctx, const char *path, char **data)
+{
+    char     full[PATH_MAX];
+    te_errno rc;
+
+    *data = NULL;
+    rc = dut_path(ctx, path, full, sizeof(full));
+    if (rc != 0)
+        return rc;
+    return tapi_file_read_ta(ctx->iut_ta, full, data);
+}
+
+te_errno
+icw_ts_dut_stat(icw_ts_ctx *ctx, const char *path, bool *exists,
+                unsigned int *uid)
+{
+    char     full[PATH_MAX];
+    rpc_stat st;
+    int      fd;
+    int      rc_st;
+    te_errno rc;
+
+    *exists = false;
+    *uid = 0;
+    rc = dut_path(ctx, path, full, sizeof(full));
+    if (rc != 0)
+        return rc;
+    memset(&st, 0, sizeof(st));
+    /* the agent serves fstat, not stat */
+    RPC_AWAIT_ERROR(ctx->iut);
+    fd = rpc_open(ctx->iut, full, RPC_O_RDONLY, 0);
+    if (fd < 0)
+    {
+        rc = RPC_ERRNO(ctx->iut);
+        return TE_RC_GET_ERROR(rc) == TE_ENOENT ? 0 : rc;
+    }
+    RPC_AWAIT_ERROR(ctx->iut);
+    rc_st = rpc_fstat(ctx->iut, fd, &st);
+    if (rc_st != 0)
+        rc = RPC_ERRNO(ctx->iut);
+    rpc_close(ctx->iut, fd);
+    if (rc_st != 0)
+        return rc;
+    *exists = true;
+    *uid = (unsigned int)st.st_uid;
+    return 0;
+}
+
+te_errno
+icw_ts_dut_unlink(icw_ts_ctx *ctx, const char *path)
+{
+    char     full[PATH_MAX];
+    te_errno rc;
+
+    rc = dut_path(ctx, path, full, sizeof(full));
+    if (rc != 0)
+        return rc;
+    RPC_AWAIT_ERROR(ctx->iut);
+    if (rpc_unlink(ctx->iut, full) != 0)
+        return RPC_ERRNO(ctx->iut);
+    return 0;
 }
