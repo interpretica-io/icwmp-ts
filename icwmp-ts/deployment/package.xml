@@ -1,0 +1,53 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>The DUT as the init scripts start it</description>
+    <!-- @page icw-deployment The DUT as the init scripts start it
+          @objective The images of the builds, the DUT container with
+          ubusd, rpcd, bbfdm, sysmngr and icwmpd started in the order of
+          the IOPSYS init scripts, its boot session, and an ACS that reads
+          the CPE as the typical use.
+          @par Requirements: REQ-DEP-1, REQ-DEP-2, REQ-FN-1, REQ-AV-1
+    -->
+    <author mailto="maxim.menshikov@interpretica.io" />
+    <session track_conf="silent">
+        <run name="install_manifest">
+            <script name="install_manifest">
+                <objective>Check every manifest entry of the image of the build with tapi_fs, and a control entry that must be missing. @par Requirements: REQ-DEP-2 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="san">
+                <value>asan</value>
+                <value>plain</value>
+            </arg>
+        </run>
+        <run name="dut_up">
+            <script name="dut_up">
+                <objective>Start the platform and icwmpd in a fresh container and check the Inform of the boot session. @par Requirements: REQ-DEP-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="san">
+                <value>asan</value>
+                <value>plain</value>
+            </arg>
+        </run>
+        <run name="smoke">
+            <script name="smoke">
+                <objective>Read the CPE with GetRPCMethods and GetParameterValues in a session the ACS starts, then check a second session. @par Requirements: REQ-FN-1, REQ-CR-1, REQ-AV-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="san">
+                <value>asan</value>
+                <value>plain</value>
+            </arg>
+        </run>
+    </session>
+</package>

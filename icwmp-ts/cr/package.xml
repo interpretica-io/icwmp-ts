@@ -1,0 +1,63 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>The Connection Request port from the WAN</description>
+    <!-- @page icw-cr The Connection Request port from the WAN
+          @objective The CR listener of icwmpd on TCP 7548, which any WAN host reaches before authentication: HTTP Digest with good and bad credentials, a burst of connections followed by a slow trickle, and idle connections. The attacker acts from its own peer, the ACS from another.
+          @par Requirements: REQ-CR-1, REQ-CR-2, REQ-CR-3, REQ-AV-1
+    -->
+    <author mailto="maxim.menshikov@interpretica.io" />
+    <session track_conf="silent">
+        <run name="cr_auth">
+            <script name="cr_auth">
+                <objective>Send one Connection Request with a credential variant; only the credentials of the cwmp config may start a session. @par Requirements: REQ-CR-1, REQ-AV-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="san">
+                <value>asan</value>
+            </arg>
+            <arg name="cred">
+                <value>good</value>
+                <value>bad_pass</value>
+                <value>bad_user</value>
+                <value>none</value>
+                <value>empty_pass</value>
+                <value>bad_path</value>
+            </arg>
+        </run>
+        <run name="cr_lockout">
+            <script name="cr_lockout">
+                <objective>Open 300 connections without credentials, then one each trickle_ms; the ACS must still get 200 (I-2). trickle_ms 0 is the control. @par Requirements: REQ-CR-2, REQ-AV-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="san">
+                <value>plain</value>
+            </arg>
+            <arg name="trickle_ms">
+                <value>0</value>
+                <value>4000</value>
+            </arg>
+        </run>
+        <run name="cr_slow">
+            <script name="cr_slow">
+                <objective>Hold conns idle connections; the ACS must get 200 within 20 s (I-3). One connection is the control. @par Requirements: REQ-CR-3, REQ-AV-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="san">
+                <value>plain</value>
+            </arg>
+            <arg name="conns">
+                <value>1</value>
+                <value>8</value>
+            </arg>
+        </run>
+    </session>
+</package>

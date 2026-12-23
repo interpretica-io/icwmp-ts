@@ -1,0 +1,40 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Host posture of the IUT agent</description>
+    <!-- @page icw-host-baseline Host posture of the IUT agent
+          @objective Who can touch the machine the DUT container runs on: accounts, account integrity, file permissions and process owners. Every check has a known-bad control.
+          @par Requirements: REQ-HOST-1..4
+    -->
+    <author mailto="maxim.menshikov@interpretica.io" />
+    <session track_conf="silent">
+        <run name="accounts">
+            <script name="accounts">
+                <objective>Audit /etc/passwd and /etc/shadow with tapi_fs_accounts_audit(). @par Requirements: REQ-HOST-1 @md</objective>
+            </script>
+        </run>
+        <run name="account_integrity">
+            <script name="account_integrity">
+                <objective>Cross-check the accounts and the owners of the files under the roots. @par Requirements: REQ-HOST-2 @md</objective>
+            </script>
+            <arg name="roots_param">
+                <value>/etc,/usr/bin,/usr/sbin</value>
+            </arg>
+        </run>
+        <run name="fs_perm">
+            <script name="fs_perm">
+                <objective>Check the permissions of a tree with tapi_fs_perm_check(). @par Requirements: REQ-HOST-3 @md</objective>
+            </script>
+            <arg name="roots_param">
+                <value>/etc,/usr/bin,/usr/sbin</value>
+            </arg>
+        </run>
+        <run name="proc_owners">
+            <script name="proc_owners">
+                <objective>Read the UIDs of every process with the icw_proc_owners RPC. @par Requirements: REQ-HOST-4 @md</objective>
+            </script>
+            <arg name="allow">
+                <value>sudo,su,pkexec,unix_chkpwd,polkit-agent-he,fusermount3,newgrp</value>
+            </arg>
+        </run>
+    </session>
+</package>

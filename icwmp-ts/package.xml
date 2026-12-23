@@ -1,0 +1,47 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>IOPSYS icwmp: the TR-069 CPE from the ACS and the WAN</description>
+    <!-- @page icwmp-ts icwmp Test Suite
+          @objective Robustness and security suite for icwmpd, the TR-069
+          (CWMP) client of IOPSYS, with the bbfdm data model and rpcd and
+          sysmngr behind it, as an IOPSYS gateway runs them. The DUT runs
+          in a container on its own network. The ACS acts from one peer on
+          that network and a WAN host with no credentials from another.
+          The upstream builds are the known-bad control, the fixed builds
+          run next to them.
+          @par Test Groups:
+          - @ref icw-host-baseline - posture of the host of the DUT
+          - @ref icw-deployment - the DUT as the init scripts start it
+          - @ref icw-cr - the Connection Request port from the WAN
+          - @ref icw-soap - SOAP envelopes of the ACS
+          - @ref icw-transfer - downloads from the file server of the ACS
+    -->
+    <author mailto="maxim.menshikov@interpretica.io" />
+    <session track_conf="silent">
+        <prologue>
+            <script name="prologue">
+                <objective>Check Docker, make the DUT network and its peers, check the agent topology. @md</objective>
+            </script>
+        </prologue>
+        <epilogue>
+            <script name="epilogue">
+                <objective>Remove the peers and the DUT network. @md</objective>
+            </script>
+        </epilogue>
+        <run>
+            <package name="host-baseline" />
+        </run>
+        <run>
+            <package name="deployment" />
+        </run>
+        <run>
+            <package name="cr" />
+        </run>
+        <run>
+            <package name="soap" />
+        </run>
+        <run>
+            <package name="transfer" />
+        </run>
+    </session>
+</package>

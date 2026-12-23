@@ -1,0 +1,27 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Downloads from the file server of the ACS</description>
+    <!-- @page icw-transfer Downloads from the file server of the ACS
+          @objective A Download of a firmware image from a file server that sends no data: icwmpd runs it in its main loop, so the download must end before it holds the management channel.
+          @par Requirements: REQ-XFER-1, REQ-AV-1
+    -->
+    <author mailto="maxim.menshikov@interpretica.io" />
+    <session track_conf="silent">
+        <run name="download_stall">
+            <script name="download_stall">
+                <objective>Download from a server that accepts and sends nothing; icwmpd must end the download within 90 s and serve the ACS (I-5). A closed port is the control. @par Requirements: REQ-XFER-1, REQ-AV-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="san">
+                <value>asan</value>
+            </arg>
+            <arg name="server">
+                <value>closed</value>
+                <value>tarpit</value>
+            </arg>
+        </run>
+    </session>
+</package>

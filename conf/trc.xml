@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<trc_db>
+  <test name="icwmp-ts" type="package">
+    <objective>IOPSYS icwmp: the TR-069 CPE from the ACS and the WAN</objective>
+    <notes />
+    <iter result="PASSED">
+      <notes />
+      <test name="prologue" type="script">
+        <objective>Check Docker, make the DUT network and its peers, check the agent topology</objective>
+        <notes />
+        <iter result="PASSED"><notes /></iter>
+      </test>
+      <test name="epilogue" type="script">
+        <objective>Remove the peers and the DUT network</objective>
+        <notes />
+        <iter result="PASSED"><notes /></iter>
+      </test>
+      <test name="host-baseline" type="package">
+        <objective>host-baseline</objective>
+        <notes />
+        <iter result="PASSED">
+          <notes />
+          <test name="accounts" type="script">
+            <objective>Audit /etc/passwd and /etc/shadow with tapi_fs_accounts_audit()</objective>
+            <notes />
+            <iter result="PASSED"><notes /></iter>
+          </test>
+          <test name="account_integrity" type="script">
+            <objective>Cross-check the accounts and the owners of the files under the roots</objective>
+            <notes />
+            <iter result="FAILED"><arg name="roots_param">/etc,/usr/bin,/usr/sbin</arg><notes /><results><result value="FAILED"><verdict>fs.owner: /usr/bin</verdict></result></results></iter>
+          </test>
+          <test name="fs_perm" type="script">
+            <objective>Check the permissions of a tree with tapi_fs_perm_check()</objective>
+            <notes />
+            <iter result="FAILED"><arg name="roots_param">/etc,/usr/bin,/usr/sbin</arg><notes /><results><result value="FAILED"><verdict>fs.owner: /usr/bin; fs.setgid: /usr/sbin; fs.setuid: /usr/bin; fs.setuid: /usr/sbin</verdict></result></results></iter>
+          </test>
+          <test name="proc_owners" type="script">
+            <objective>Read the UIDs of every process with the icw_proc_owners RPC</objective>
+            <notes />
+            <iter result="PASSED"><arg name="allow">sudo,su,pkexec,unix_chkpwd,polkit-agent-he,fusermount3,newgrp</arg><notes /></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="deployment" type="package">
+        <objective>deployment</objective>
+        <notes />
+        <iter result="PASSED">
+          <notes />
+          <test name="install_manifest" type="script">
+            <objective>Check every manifest entry of the image of the build with tapi_fs, and a control entry that must be missing</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">plain</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><notes /></iter>
+          </test>
+          <test name="dut_up" type="script">
+            <objective>Start the platform and icwmpd in a fresh container and check the Inform of the boot session</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">plain</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><notes /></iter>
+          </test>
+          <test name="smoke" type="script">
+            <objective>Read the CPE with GetRPCMethods and GetParameterValues in a session the ACS starts, then check a second session</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">plain</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><notes /></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="cr" type="package">
+        <objective>cr</objective>
+        <notes />
+        <iter result="PASSED">
+          <notes />
+          <test name="cr_auth" type="script">
+            <objective>Send one Connection Request with a credential variant; only the credentials of the cwmp config may start a session</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="cred">good</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="cred">bad_pass</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="cred">bad_user</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="cred">none</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="cred">empty_pass</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="cred">bad_path</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="cred">good</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="cred">bad_pass</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="cred">bad_user</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="cred">none</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="cred">empty_pass</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="cred">bad_path</arg><notes /></iter>
+          </test>
+          <test name="cr_lockout" type="script">
+            <objective>Open 300 connections without credentials, then one each trickle_ms; the ACS must still get 200 (I-2). trickle_ms 0 is the control</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="trickle_ms">0</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="trickle_ms">4000</arg><notes /><results><result value="FAILED"><verdict>the CR port refuses the ACS while a client without credentials connects once each 4000 ms</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="trickle_ms">0</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="trickle_ms">4000</arg><notes /></iter>
+          </test>
+          <test name="cr_slow" type="script">
+            <objective>Hold conns idle connections; the ACS must get 200 within 20 s (I-3). One connection is the control</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="conns">1</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="conns">8</arg><notes /><results><result value="FAILED"><verdict>the CR port gives the ACS no answer within 20 s while a client holds 8 idle connections</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="conns">1</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="conns">8</arg><notes /><results><result value="FAILED"><verdict>the CR port gives the ACS no answer within 20 s while a client holds 8 idle connections</verdict></result></results></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="soap" type="package">
+        <objective>soap</objective>
+        <notes />
+        <iter result="PASSED">
+          <notes />
+          <test name="ns_prefix" type="script">
+            <objective>GetRPCMethods in an Envelope whose first attribute is a plain one with the SOAP namespace URI as its value (I-1). xmlns_first TRUE is the control</objective>
+            <notes />
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="xmlns_first">FALSE</arg><notes /><results><result value="FAILED"><verdict>icwmpd ended: AddressSanitizer heap-buffer-overflow READ in xml_recreate_namespace</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="xmlns_first">TRUE</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="xmlns_first">FALSE</arg><notes /><results><result value="FAILED"><verdict>icwmpd answers a GetRPCMethods with a Fault when a qualified Envelope attribute holds the SOAP URI</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="xmlns_first">TRUE</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="xmlns_first">FALSE</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="xmlns_first">TRUE</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="xmlns_first">FALSE</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="xmlns_first">TRUE</arg><notes /></iter>
+          </test>
+          <test name="spv_lists" type="script">
+            <objective>SetParameterValues of n_lists ParameterList elements, the first with n_items items: the peak memory of icwmpd must stay under 256 MB (I-6). One list is the control</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="n_lists">1</arg><arg name="n_items">1000</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">plain</arg><arg name="n_lists">1000</arg><arg name="n_items">1000</arg><notes /><results><result value="FAILED"><verdict>one SetParameterValues grows icwmpd past 256 MB</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="n_lists">1</arg><arg name="n_items">1000</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">plain</arg><arg name="n_lists">1000</arg><arg name="n_items">1000</arg><notes /></iter>
+          </test>
+          <test name="cdu_ops" type="script">
+            <objective>ChangeDUState with n_ops install operations: DUStateChangeComplete must hold n_ops results (I-4). One operation is the control</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="n_ops">1</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="n_ops">3</arg><notes /><results><result value="FAILED"><verdict>DUStateChangeComplete holds more results than operations</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="n_ops">8</arg><notes /><results><result value="FAILED"><verdict>DUStateChangeComplete holds more results than operations</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="n_ops">1</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="n_ops">3</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="n_ops">8</arg><notes /></iter>
+          </test>
+          <test name="malformed" type="script">
+            <objective>One malformed envelope: icwmpd must answer with a fault or end the session, and serve the next one</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="bad">truncated</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="bad">no_body</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="bad">unknown_rpc</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="bad">not_xml</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="bad">deep</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="bad">empty_rpc</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="bad">truncated</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="bad">no_body</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="bad">unknown_rpc</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="bad">not_xml</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="bad">deep</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="bad">empty_rpc</arg><notes /></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="transfer" type="package">
+        <objective>transfer</objective>
+        <notes />
+        <iter result="PASSED">
+          <notes />
+          <test name="download_stall" type="script">
+            <objective>Download from a server that accepts and sends nothing; icwmpd must end the download within 90 s and serve the ACS (I-5). A closed port is the control</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="server">closed</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="san">asan</arg><arg name="server">tarpit</arg><notes /><results><result value="FAILED"><verdict>a download from a file server that sends no data holds icwmpd past 90 s</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="server">closed</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="san">asan</arg><arg name="server">tarpit</arg><notes /></iter>
+          </test>
+        </iter>
+      </test>
+    </iter>
+  </test>
+</trc_db>

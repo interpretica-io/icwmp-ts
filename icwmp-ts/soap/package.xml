@@ -1,0 +1,84 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>SOAP envelopes of the ACS</description>
+    <!-- @page icw-soap SOAP envelopes of the ACS
+          @objective What icwmpd does with the envelopes of the ACS: the namespace prefix of the Envelope, the nested lists of SetParameterValues and ChangeDUState, and malformed envelopes. The ACS is trusted in TR-069; these tests cover an ACS that a TLS-less or misissued URL hands to another party, and the robustness the CPE owes any peer.
+          @par Requirements: REQ-SOAP-1, REQ-SOAP-2, REQ-SOAP-3, REQ-SOAP-4, REQ-AV-1
+    -->
+    <author mailto="maxim.menshikov@interpretica.io" />
+    <session track_conf="silent">
+        <run name="ns_prefix">
+            <script name="ns_prefix">
+                <objective>GetRPCMethods in an Envelope whose first attribute is a plain one with the SOAP namespace URI as its value (I-1). xmlns_first TRUE is the control. @par Requirements: REQ-SOAP-1, REQ-AV-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="san">
+                <value>asan</value>
+                <value>plain</value>
+            </arg>
+            <arg name="xmlns_first">
+                <value>FALSE</value>
+                <value>TRUE</value>
+            </arg>
+        </run>
+        <run name="spv_lists">
+            <script name="spv_lists">
+                <objective>SetParameterValues of n_lists ParameterList elements, the first with n_items items: the peak memory of icwmpd must stay under 256 MB (I-6). One list is the control. @par Requirements: REQ-SOAP-2, REQ-AV-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="san">
+                <value>plain</value>
+            </arg>
+            <arg name="n_lists">
+                <value>1</value>
+                <value>1000</value>
+            </arg>
+            <arg name="n_items">
+                <value>1000</value>
+            </arg>
+        </run>
+        <run name="cdu_ops">
+            <script name="cdu_ops">
+                <objective>ChangeDUState with n_ops install operations: DUStateChangeComplete must hold n_ops results (I-4). One operation is the control. @par Requirements: REQ-SOAP-3, REQ-AV-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="san">
+                <value>asan</value>
+            </arg>
+            <arg name="n_ops">
+                <value>1</value>
+                <value>3</value>
+                <value>8</value>
+            </arg>
+        </run>
+        <run name="malformed">
+            <script name="malformed">
+                <objective>One malformed envelope: icwmpd must answer with a fault or end the session, and serve the next one. @par Requirements: REQ-SOAP-4, REQ-AV-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="san">
+                <value>asan</value>
+            </arg>
+            <arg name="bad">
+                <value>truncated</value>
+                <value>no_body</value>
+                <value>unknown_rpc</value>
+                <value>not_xml</value>
+                <value>deep</value>
+                <value>empty_rpc</value>
+            </arg>
+        </run>
+    </session>
+</package>
